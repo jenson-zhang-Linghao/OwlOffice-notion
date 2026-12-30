@@ -58,7 +58,7 @@ export class BlockBinding {
   private failed = false
   private rows: Row[]
 
-  constructor(private doc: Y.Doc, private provider: HocuspocusProvider, user: User, private error: () => void, readonly writable = true) {
+  constructor(private doc: Y.Doc, private provider: Pick<HocuspocusProvider, 'awareness' | 'setAwarenessField'>, user: User, private error: () => void, readonly writable = true) {
     this.tree = new BlockTree(doc, writable)
     this.rows = this.tree.rows()
     this.undo = new Y.UndoManager([this.tree.body, this.tree.places], {

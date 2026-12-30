@@ -1,0 +1,8 @@
+.demo-tag { color: #4052cc; padding: 3px 7px; letter-spacing: 0; background: #e6ebff; border-radius: 6px; font-size: 12px }
+.demo-source { display: flex; align-items: center; gap: 10px; padding: 13px 12px 2px; border-top: 1px solid var(--line); color: #515a72; text-decoration: none }
+.demo-source:hover { color: var(--blue) }
+.demo-tip { padding: 14px; border-radius: 10px; background: #ebeffc; color: #596686; font-size: 12px; line-height: 1.7 }
+.demo-tip strong { display: block; color: #4151aa; margin-bottom: 4px; font-size: 13px }
+@media (max-height: 580px) { .demo-tip { display:none } }
+@media (max-width: 520px) { header b { display:none } header .primary { white-space:nowrap } }
+@media (max-width: 370px) { header .peers { display:none } }

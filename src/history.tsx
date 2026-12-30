@@ -1,4 +1,4 @@
-import { cloudFile, request } from './api'
+import { demo, cloudFile, request } from './api'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bookmark, Clock3, History, RotateCcw, X } from 'lucide-react'
 import { DOMSerializer } from '@tiptap/pm/model'
@@ -134,7 +134,7 @@ export function Versions({ editor, id, synced, close, copies }: {
       </div>
       <div className="row version-footer">
         <span>{local ? '本机副本仅供查看。选中需要的内容，复制到当前文档即可。' : error || (!synced ? '等待协同保存完成…' : stale ? '文档有新改动，请关闭并核对最新正文后重新选择。' :
-          confirm ? (cloudFile ? '将恢复所有人的正文，云端文件名和讨论保持不变。' : '将覆盖所有人的标题和正文，保留评论并自动备份当前版本。请确认其他成员已同步离线修改。') : cloudFile ? '保留迁入版本、最近 50 个自动版本、命名版本和恢复前备份。' : '保留最近 50 个自动版本、命名版本和恢复前备份。')}</span>
+          confirm ? (cloudFile ? '将恢复所有人的正文，云端文件名和讨论保持不变。' : '将覆盖所有人的标题和正文，保留评论并自动备份当前版本。请确认其他成员已同步离线修改。') : demo ? '初始版本、命名版本和恢复前备份仅保存在此浏览器。' : cloudFile ? '保留迁入版本、最近 50 个自动版本、命名版本和恢复前备份。' : '保留最近 50 个自动版本、命名版本和恢复前备份。')}</span>
         {confirm && <button onClick={() => ask(false)}>取消</button>}
         <button className="primary" disabled={local || !selection || !ready || !synced || busy || stale}
           onClick={() => confirm ? void command(true) : ask(true)}><RotateCcw size={16}/>{confirm ? '确认恢复' : '恢复此版本'}</button>

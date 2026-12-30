@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Editor } from '@tiptap/core'
 import {
-  ArrowLeft, PanelLeft, Search, Star, ChevronRight, Plus, FileText, Ellipsis, CloudCheck, Bell,
+  ArrowLeft, ArrowUpRight, PanelLeft, Search, Star, ChevronRight, Plus, FileText, Ellipsis, CloudCheck, Bell,
   CloudOff, RefreshCw, CircleHelp, X, Pencil, History, MessageSquare, CalendarDays, Lightbulb, NotebookPen,
   Rocket, ListTree, Download, Image, Maximize2, UsersRound, Palette,
 } from 'lucide-react'
@@ -16,7 +16,7 @@ import { Versions } from './history'
 import { bindingFor } from './binding'
 import './style.css'
 import './review.css'
-import { api, cloudFile, request, canWrite, roles, type Notice, type Account } from './api'
+import { api, demo, cloudFile, request, canWrite, roles, type Notice, type Account } from './api'
 import { CloudLink, SessionGate, Share, Inbox, Profile, type Sharing } from './accounts'
 import './accounts.css'
 
@@ -33,7 +33,7 @@ function Avatar({ user }: { user: User }) {
   return <span className="avatar" style={{ background: user.color }} title={user.name}>{user.name.slice(0, 1)}</span>
 }
 
-function App({ user, legacy, update }: { user: Account; legacy: boolean; update: (u: Account, imported?: boolean) => void }) {
+export function App({ user, legacy, update }: { user: Account; legacy: boolean; update: (u: Account, imported?: boolean) => void }) {
   const [items, inbox] = useState<Notice[]>([])
   const [target, focus] = useState<Notice>()
   const [serial, accessChanged] = useState(0)
@@ -66,7 +66,7 @@ function App({ user, legacy, update }: { user: Account; legacy: boolean; update:
         return current && item.id === currentId() && current.grant_id === item.grant_id && current.updated >= item.updated ? current : item
       }))
       fail('')
-      if (!currentId() && list.length) {
+      if (list.length && (!currentId() || (demo && !list.some(item => item.id === currentId())))) {
         const first = list.find(d => d.kind === 'weekly') || list[0]
         history.replaceState(null, '', '#' + first.id)
         select(first.id)
@@ -97,6 +97,11 @@ function App({ user, legacy, update }: { user: Account; legacy: boolean; update:
     }
   }, [load])
   useEffect(() => {
+    if (demo) {
+      const changed = () => { void load() }
+      window.addEventListener('demo-files', changed)
+      return () => window.removeEventListener('demo-files', changed)
+    }
     const events = new EventSource('/api/events')
     let latest = 0
     const notices = async () => {
@@ -158,23 +163,28 @@ function App({ user, legacy, update }: { user: Account; legacy: boolean; update:
     {sidebar && <>
       <div className="screen mobile" onClick={() => showSidebar(false)} />
       <aside>
-        <div className="brand"><img src="/owl.svg" alt="" width="31" height="31" />OwlOffice
+        <div className="brand"><img src={demo ? "./owl.svg" : "/owl.svg"} alt="" width="31" height="31" />OwlOffice{demo && <small className="demo-tag">Demo</small>}
           <button className="end mobile" title="收起侧栏" onClick={() => showSidebar(false)}><PanelLeft /></button>
         </div>
         <button className="create" onClick={create} disabled={busy}><Plus />新建文档</button>
         <button onClick={() => open('search')}><Search />搜索文档<kbd className="end">⌘ K</kbd></button>
         <button onClick={() => open('star')}><Star />我的收藏</button>
-        <button aria-label="消息通知" onClick={() => open('inbox')}><Bell/>消息通知{items.some(n => !n.seen) && <small className="end counter">{items.filter(n => !n.seen).length}</small>}</button>
+        {!demo && <button aria-label="消息通知" onClick={() => open('inbox')}><Bell/>消息通知{items.some(n => !n.seen) && <small className="end counter">{items.filter(n => !n.seen).length}</small>}</button>}
         <div className="section"><span>我的文档</span><button className="end" title="添加文档" disabled={busy} onClick={create}><Plus size={16}/></button></div>
         <nav>{rows(docs.filter(d => d.role === 'owner'))}
           {docs.some(d => d.role !== 'owner') && <div className="section">与我共享</div>}
           {rows(docs.filter(d => d.role !== 'owner'))}
         </nav>
         {failure && <button onClick={load}>{failure}<RefreshCw /></button>}
-        <CloudLink/>
+        {demo ? <div className="demo-tip">
+          <strong>本地体验</strong>
+          <span>修改仅保存在此浏览器。点击「双窗协作」，试试同步编辑和评论。</span>
+        </div> : <CloudLink/>}
         <button className="help" onClick={() => open('help')}><CircleHelp />使用帮助</button>
         {legacy && <button className="legacy" onClick={() => open('import')}>认领旧文档</button>}
-        <button className="account" title="账号设置" onClick={() => open('profile')}><Avatar user={user} />{user.name}<Pencil className="end" size={15}/></button>
+        {demo ? <a className="demo-source" href="https://github.com/jenson-zhang-Linghao/OwlOffice-notion" target="_blank" rel="noopener noreferrer">
+          <ArrowUpRight size={16}/>GitHub 源码
+        </a> : <button className="account" title="账号设置" onClick={() => open('profile')}><Avatar user={user} />{user.name}<Pencil className="end" size={15}/></button>}
       </aside>
     </>}
     {selected ? <Workspace key={id + selected.grant_id} serial={serial} target={target?.doc === id ? target : undefined} doc={selected} user={user} starred={stars.includes(id)} star={toggleStar}
@@ -205,7 +215,8 @@ function App({ user, legacy, update }: { user: Account; legacy: boolean; update:
       <p>按 Alt / Option + Shift + ↑ 或 ↓ 上下移动同级块。正文用 Tab 和 Shift + Tab 调整层级。列表和代码块使用手柄调整整块层级。</p>
       <p>输入 ## 后按空格创建二级标题，输入 - 或 [] 后按空格创建列表或待办。</p>
       <p>⌘ / Ctrl + K 搜索文档，⌘ / Ctrl + Z 撤销自己的正文编辑。</p>
-      <p>所有者可按账号邀请成员，或生成有期限的分享链接。对方登录并加入后即可协作。</p>
+      {demo ? <p>点击「双窗协作」打开另一个标签页。同一浏览器的两个标签页可以一起编辑。数据只保存在本机，清除站点数据会删除文档和图片。</p> :
+        <p>所有者可按账号邀请成员，或生成有期限的分享链接。对方登录并加入后即可协作。</p>}
     </Modal>}
   </div>
 }
@@ -311,7 +322,7 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
     <header>
       {cloudFile ? <button title="返回云工作台" onClick={toggleSidebar}><ArrowLeft/></button> :
         <button title="切换侧栏" onClick={toggleSidebar}><PanelLeft /></button>}
-      <span className="crumb">{cloudFile ? '云文档' : '我的文档'}</span><ChevronRight className="crumb" size={14} />
+      <span className="crumb">{demo ? '本地体验' : cloudFile ? '云文档' : '我的文档'}</span><ChevronRight className="crumb" size={14} />
       <b>{doc.title}</b>
       <span className={'status' + (offline ? ' offline' : '')} role="status"><Status size={16} />{status}</span>
       <div className="actions end">
@@ -320,7 +331,8 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
           {peers.length > 3 && <small>+{peers.length - 3}</small>}
         </button>
         {cloudFile && <button title="消息通知" onClick={() => open('inbox')}><Bell/></button>}
-        <button className="primary" onClick={() => open('share')}><UsersRound size={16} />分享</button>
+        {demo ? <button className="primary" title="在另一个标签页同步编辑" onClick={() => demo?.openPeer(doc.id)}><UsersRound size={16}/>双窗协作</button> :
+          <button className="primary" onClick={() => open('share')}><UsersRound size={16} />分享</button>}
         <button className="outline-toggle" disabled={!editor} title="文档目录" aria-pressed={pane === 'outline'} onClick={() => show(pane === 'outline' ? null : 'outline')}><ListTree/></button>
         <button className={'comment-toggle' + (unread ? ' unread' : '')} disabled={!editor} title={unread ? '有新的 @ 提及' : '评论'} aria-label="评论" aria-pressed={pane === 'comments'} onClick={() => show(pane === 'comments' ? null : 'comments')}>
           <MessageSquare/>{!!comments && <small>{comments}</small>}
@@ -370,7 +382,7 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
     </div>
     {editor && <Review role={doc.role} target={target} documentId={doc.id} onUnread={setUnread} editor={editor} user={user} peers={sharing.members} pane={pane} show={show}/>}
     </div>
-    {editable && editor && pane === 'history' && <Versions copies={copies} editor={editor} id={doc.id} synced={status === '已保存' || status === '已同步'} close={() => show(null)}/>}
+    {editable && editor && pane === 'history' && <Versions copies={copies} editor={editor} id={doc.id} synced={status === '已存本机' || status === '已保存' || status === '已同步'} close={() => show(null)}/>}
     {menu && editor && <BlockMenu editor={editor} menu={menu} close={() => setMenu(undefined)} />}
     {panel === 'more' && <div className="screen transparent" onMouseDown={ev => { if (ev.target === ev.currentTarget) close() }}>
       <div className="popup more">
@@ -385,7 +397,8 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
       <Share doc={doc} sharing={sharing} reload={refreshMembers}/>
     </Modal>}
     {panel === 'peers' && <Modal title={'在线协作者 · ' + (peers.length + 1)} close={close}>
-      <button className="doc-row" onClick={() => open('profile')}><Avatar user={user} />{user.name}（我）<Pencil className="end" /></button>
+      {demo ? <div className="doc-row"><Avatar user={user} />{user.name}（本窗口）</div> :
+        <button className="doc-row" onClick={() => open('profile')}><Avatar user={user} />{user.name}（我）<Pencil className="end" /></button>}
       {peers.map(p => <div className="doc-row" key={p.clientId}><Avatar user={p} />{p.name}</div>)}
     </Modal>}
   </main>

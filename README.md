@@ -1,10 +1,18 @@
 # OwlOffice 协同文档
 
-[快速开始](#快速开始) · [独立版使用指南](docs/guide.md) · [Cloud 接入与迁移](docs/cloud.md) · [编辑器设计](PLAN.md)
+**[在线体验 Demo](https://jenson-zhang-linghao.github.io/OwlOffice-notion/)** · [快速开始](#快速开始) · [独立版使用指南](docs/guide.md) · [Cloud 接入与迁移](docs/cloud.md) · [编辑器设计](PLAN.md)
 
 OwlOffice 协同文档是一款基于 **Tiptap、ProseMirror 和 Yjs** 的多人块编辑器。你可以在同一篇文档里编写周报、整理会议纪要、插入表格和公式，也可以选中文字发起讨论。移动段落时，评论跟随原文，其他人仍能继续修改这段文字。
 
 ![两位协作者编辑产品设计周报，左侧是文档列表，正文显示远端光标，右侧是选中文字的评论和回复](docs/screenshots/editor.png)
+
+## 在线体验
+
+[打开产品设计周报](https://jenson-zhang-linghao.github.io/OwlOffice-notion/#weekly)，无需注册。点击右上角的「双窗协作」，把两个标签页并排放好。试试在一边拖动段落，在另一边修改同一段文字，或者选中文字发起讨论。
+
+Demo 使用 Yjs 和 BroadcastChannel 在同一浏览器的标签页之间同步。文档、图片、评论和命名版本保存在当前浏览器中，刷新后仍可打开。清除站点数据会删除这些内容。其他人打开链接时会看到自己的文档。账号、分享权限和跨设备协作需要配套服务。
+
+要重新体验示例，从「更多操作 → 历史版本」选择「初始版本」并恢复。恢复会保留讨论并备份当前正文。
 
 ## 快速开始
 
@@ -41,6 +49,8 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
+| `npm run build:demo` | 将静态 Demo 构建到 `dist-demo/`，可部署到子目录 |
+| `npm run test:demo` | 构建 Demo，验证免登录编辑、双窗同步、版本恢复和刷新持久化 |
 | `npm run dev` | 启动带 Vite 中间件的本地服务 |
 | `npm run build` | 检查 TypeScript 类型并生成 `dist/` |
 | `npm start` | 用 Node.js 提供构建产物、HTTP 接口和 WebSocket 协同服务 |

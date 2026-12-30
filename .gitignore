@@ -20,3 +20,5 @@ source.json.gz
 playwright-report/
 test-results/
 coverage/
+
+dist-demo/

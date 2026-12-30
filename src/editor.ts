@@ -1,4 +1,4 @@
-import { cloudFile, canWrite, type Role } from './api'
+import { demo, cloudFile, canWrite, type Role } from './api'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -20,7 +20,9 @@ export type User = { id: string; name: string; color: string }
 export type Peer = User & { clientId: number }
 export type DocumentInfo = { id: string; title: string; kind: string; updated: string; role: Role; grant_id: string }
 
-interface Options {
+export type Connection = Pick<HocuspocusProvider, 'awareness' | 'setAwarenessField' | 'synced' | 'hasUnsyncedChanges' | 'destroy'>
+
+export interface Options {
   element: HTMLElement
   id: string
   user: User
@@ -39,12 +41,13 @@ export function mountEditor(options: Options) {
   const doc = new Y.Doc()
   const meta = doc.getMap('meta')
   const write = canWrite(options.role)
-  const cache = write ? new IndexeddbPersistence([cloudFile ? 'owl-cloud-v1' : 'owl-v2', user.id, id, options.grant].join(':'), doc) : null
+  const key = demo ? 'owl-demo-v1:' + id : [cloudFile ? 'owl-cloud-v1' : 'owl-v2', user.id, id, options.grant].join(':')
+  const cache = write ? new IndexeddbPersistence(key, doc) : null
   const recovery = cache && protectPendingWrites(doc, cache)
   let release: (() => void) | undefined
   let paused = false
   let editor: Editor | undefined
-  let provider: HocuspocusProvider | undefined
+  let provider: Connection | undefined
   let disposed = false
   let status = '已同步'
 
@@ -115,6 +118,11 @@ export function mountEditor(options: Options) {
       window.dispatchEvent(new Event('reload-access'))
     }
     if (cache) release = protectVersionChanges(doc, cache, () => !provider?.synced || provider.hasUnsyncedChanges, options.onRecovery)
+    if (demo && cache) {
+      provider = demo.connect(doc, cache, options)
+      ready()
+      return
+    }
     provider = new HocuspocusProvider({
       url: location.origin.replace(/^http/, 'ws') + (cloudFile ? '/api/blocks/collab' : '/collab'),
       name: id, document: doc, token: user.id + ':' + options.grant,
