@@ -1,0 +1,79 @@
+.popup.blockmenu { max-height: min(534px, 93vh) }
+.blockmenu button:nth-child(11) { border-top: 1px solid var(--line); border-radius: 0 }
+.context-tools {
+  display: flex; flex-shrink: 0; gap: 4px; align-items: center; max-width: 100%; padding: 5px 12px;
+  overflow: auto; border-bottom: 1px solid var(--line); font-size: 13px; color: #46526a; background: #f8faff;
+}
+.context-tools > :first-child { margin-left: auto }
+.context-tools > :last-child { margin-right: auto; color: #bd5260 }
+.context-tools i { flex: none; height: 17px; width: 1px; margin: 0 5px; background: #dce1ec }
+.context-tools small { white-space: nowrap; font-size: 12px; color: var(--muted) }
+.context-tools button { padding-inline: 6px; flex: none }
+.context-tools button:hover { background: #e6ebfa }
+.media-screen { padding: 6vh 0; place-items: center }
+.media-screen section { width: min(444px, 94vw); max-height: 88dvh; box-shadow: 0 15px 55px #26355a30; padding: 22px 24px }
+.media-screen .dialog-title > svg { color: var(--blue); width: 21px; height: 21px }
+.media-screen .primary { height: 36px; padding: 0 17px; font-weight: 550 }
+.media-screen .primary:disabled { background: #97a1cd }
+.media-screen .warning { margin: 12px 0 0; color: #b83647; font-size: 13px; overflow-wrap: anywhere }
+.media-screen small { color: var(--muted); font-size: 12px }
+.media-foot, .samples, .formula-tabs, .dimensions { display: flex; align-items: center; gap: 8px }
+.media-foot { margin-top: 18px; flex-wrap: wrap }
+.media-foot label { font-size: 13px; display: flex; align-items: center; gap: 7px }
+.media-foot input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--blue) }
+.media-foot .danger { color: #c64d60; font-size: 13px; padding: 0 6px; gap: 5px }
+.grid-preview { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 16px 0 }
+.grid-preview button { border: 1px solid #d8dfea; aspect-ratio: 1.35; min-height: 0; min-width: 0; border-radius: 4px; background: #f8f9fc }
+.grid-preview .filled { background: #e3eaff; border-color: #8097ff }
+.dimensions { gap: 18px }
+.dimensions label { flex: 1; color: #6a7286; font-size: 13px }
+.dimensions input[type=number] { margin: 4px 0 0; color: #232d44 }
+.upload-zone { flex-direction: column; width: 100%; border: 1.5px dashed #becaf2; color: #475478; min-height: 185px; background: #f8faff; border-radius: 12px }
+.upload-zone:hover, .upload-zone.over { border-color: #6179ef; background: #f0f4ff }
+.upload-zone svg.lucide { color: #526eed; width: 35px; height: 35px; margin-bottom: 7px }
+.lightbox { background: #0b1026db; place-items: center; padding: 0 }
+.lightbox button { position: absolute; top: 20px; right: 20px; background: #fff2; color: white }
+.lightbox img { max-width: 95vw; max-height: 90dvh; object-fit: contain }
+.tiptap figure { margin: 18px 0; text-align: center; line-height: 1.2 }
+.photo { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; border-radius: 8px }
+.photo img:not([hidden]) { width: 100%; display: block; border-radius: inherit; cursor: zoom-in }
+.photo .missing { color: var(--muted); font-size: 13px; cursor: pointer }
+.tiptap figure[data-align=left] { text-align: left }
+.tiptap figure[data-align=right] { text-align: right }
+.tiptap figure:is(.ProseMirror-selectednode,:hover) .photo { outline: 2px solid #6b85ef; outline-offset: 2px }
+.resize-image { opacity: 0; position: absolute; top: 50%; transform: translateY(-50%); right: -5px; border: 2px solid white; background: #5d78e9; width: 10px; height: 32px; border-radius: 8px; cursor: ew-resize; touch-action: none; box-shadow: 0 1px 5px #2c335538 }
+[data-align=right] .resize-image { right: auto; left: -5px }
+.tiptap figure:is(.ProseMirror-selectednode,:hover) .resize-image { opacity: 1 }
+.tiptap figcaption { margin-top: 7px; font-size: 13px; color: #7c8498; line-height: 1.6; min-height: 21px }
+.tiptap figure:is(:hover,:focus-within,.ProseMirror-selectednode) figcaption[data-empty=true]::before { content: '添加图注'; position: absolute; pointer-events: none; color: #9ca4b6 }
+.tiptap figure[data-align=center] figcaption::before { transform: translateX(-50%) }
+.tiptap figure[data-align=right] figcaption::before { transform: translateX(-100%) }
+
+.tiptap .tableWrapper { overflow-x: auto; margin: 18px 0; padding: 1px 1px 5px; scrollbar-width: thin }
+.tiptap table { table-layout: fixed; width: 100%; border-spacing: 0; border-collapse: collapse; font-size: 15px; line-height: 1.65 }
+.tiptap :is(td,th) { position: relative; border: 1px solid #dce1ec; padding: 9px 13px; vertical-align: top; word-break: break-word; text-align: left }
+.tiptap th { background: #f1f4fa; font-weight: 600; color: #313d55 }
+.tiptap :is(td,th) > :last-child { margin-bottom: 0 }
+.tiptap :is(td,th) > p.is-empty::before { display: none }
+.tiptap :is(td,th):focus-within { box-shadow: inset 0 0 0 1px #6580eb }
+.tiptap .selectedCell::after { content: ''; position: absolute; inset: 0; background: #657bff24; pointer-events: none }
+.tiptap .column-resize-handle { position: absolute; top: -1px; right: -2px; bottom: -1px; width: 4px; background: #5b76ee; pointer-events: none; z-index: 1 }
+.tiptap.resize-cursor { cursor: col-resize }
+
+.formula-tabs { border-radius: 8px; background: #f2f4fa; padding: 4px }
+.formula-tabs button { flex: 1; color: #6b7487 }
+.formula-tabs button[aria-pressed=true] { background: white; color: var(--blue); box-shadow: 0 1px 5px #31385716 }
+.samples { gap: 6px; margin: 16px 0 10px }
+.samples button { padding: 0 10px; font-size: 13px; min-height: 27px; background: #f2f5fc; color: #4e5f85 }
+.samples button:hover { background: #e3eaff }
+.media-screen textarea { width: 100%; display: block; resize: vertical; min-height: 98px; border: 1px solid #d9deea; border-radius: 8px; padding: 13px; outline: none; font: 14px/1.6 ui-monospace, Menlo, monospace; color: #2a3651 }
+.media-screen textarea:focus { border-color: #8197ff; box-shadow: 0 0 0 3px #6d87f41a }
+.math-preview { padding: 16px; margin-top: 13px; min-height: 79px; border: 1px solid var(--line); border-radius: 8px; text-align: center; align-content: center; overflow-x: auto; color: #30384a; background: #fbfcff; font-size: 16px }
+.formula { cursor: pointer; border-radius: 5px; color: #212b41; max-width: 100% }
+.formula:hover, .formula.ProseMirror-selectednode { background: #eaf0ff; outline: 1px solid #ccd6ff }
+.inlineMath { display: inline-block; vertical-align: middle; padding: 0 3px; overflow-x: auto; line-height: 1.45 }
+.blockMath { text-align: center; overflow-x: auto; padding: 14px; margin: 12px 0; font-size: 18px }
+.formula .katex-display, .math-preview .katex-display { margin: .35em 0 }
+.math-error { color: #b3394c; font: 14px/1.5 ui-monospace, monospace }
+
+.tools .format { white-space: nowrap; gap: 3px }

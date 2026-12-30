@@ -1,0 +1,78 @@
+.stage { display: flex; flex: 1; min-height: 0; position: relative }
+.stage .scroll { min-width: 0 }
+.comment-toggle { position: relative }
+.comment-toggle small { position: absolute; top: -3px; right: -4px; background: var(--blue); color: white; border-radius: 10px; font-size: 10px; padding: 0 5px }
+.row { display: flex; align-items: center; gap: 7px }
+.review { border-left: 1px solid var(--line); width: min(322px, 94vw); background: #fff; display: flex; flex-direction: column; color: #40485b }
+.panel-head { padding: 12px 15px 8px 21px; font-size: 16px; font-weight: 600; color: #262c3e }
+.panel-head button { color: #6b7489 }
+.panel-body { padding: 2px 13px 30px; overflow: auto; flex: 1; min-height: 0 }
+.filters { gap: 5px; padding: 2px 17px 13px; color: #626b7b; border-bottom: 1px solid var(--line); margin-bottom: 12px }
+.filters button { padding: 0 11px; font-size: 13px; min-height: 29px }
+.hint { margin: 15% auto; max-width: 225px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 9px; color: #788299; font-size: 13px }
+.hint svg.lucide { width: 26px; height: 26px; color: #94a3cd }
+.hint button, .thread-actions button:hover { color: var(--blue) }
+.review.outline { width: min(268px, 94vw) }
+.outline .row:not(.panel-head) { gap: 0; margin-top: 3px }
+.outline .row > :first-child { min-width: 22px; color: var(--muted) }
+.outline .row button:last-child { padding: 4px 8px; flex: 1; justify-content: flex-start }
+.outline button span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.outline [aria-current=true] { color: #3b55ca; background: #eef2ff }
+.annotated { background: #fff6d6; border-bottom: 2px solid #f4cc58; cursor: pointer }
+.annotated:hover, .annotated.current { background: #ffec9e }
+.quick-comment { position: fixed; z-index: 9; gap: 5px; font-size: 13px; background: #fff; padding: 2px 10px; box-shadow: 0 3px 14px #202d5126, 0 0 0 1px var(--line) }
+.quick-comment svg { color: var(--blue) }
+.mention { color: #405bd4; background: #ebefff; padding: 1px 4px; border-radius: 4px; font-weight: 500 }
+.mention-link { width: 100%; text-align: left; justify-content: flex-start; padding: 10px; line-height: 1.5; color: #4152ae; background: #f3f6ff; margin-bottom: 9px; overflow-wrap: anywhere }
+.popup.picker { width: 225px }
+.picker small, .post small, .version-list small { color: #848da0; font-size: 12px; font-weight: 400 }
+.picker > small { display: block; padding: 3px 10px }
+.picker .avatar, .post .avatar { width: 23px; height: 23px; font-size: 12px }
+.thread { padding: 12px 13px 7px; border-radius: 10px; border: 1px solid #e4e7ee; margin-bottom: 10px; background: #fff; overflow-wrap: anywhere }
+.thread.selected { border-color: #aab8fb; box-shadow: 0 2px 9px #3644940e }
+.quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; color: #687186; line-height: 1.5; text-align: left; padding: 0 7px; border-left: 2px solid #e9c564; border-radius: 0; min-height: 0; margin: 2px 0 11px }
+.quote:disabled { opacity: .8 }
+.post b { font-weight: 550; font-size: 13px }
+.post > div + div { padding: 5px 0; white-space: pre-wrap }
+.post + .post { border-top: 1px solid #f0f1f4; margin-top: 5px; padding-top: 10px }
+.thread-actions { font-size: 12px; color: #717b91 }
+.thread-actions button { padding: 0 4px; gap: 4px; min-height: 26px }
+.composer { border: 1px solid #cdd5eb; border-radius: 7px; padding: 7px; margin: 6px 0; font-size: 13px; color: #677089 }
+.composer:focus-within { border-color: #9caefc }
+.composer textarea { display: block; resize: vertical; outline: none; border: none; width: 100%; font: inherit; font-size: 14px; color: #252d40 }
+.composer .primary { min-height: 28px; height: 28px; padding: 0 9px }
+.version-screen { padding: 0; place-items: center }
+.versions { width: min(1130px, 96vw); height: min(850px, 91dvh); background: white; border-radius: 14px; box-shadow: 0 14px 52px #25376525; display: flex; flex-direction: column; overflow: hidden }
+.versions .panel-head { border-bottom: 1px solid var(--line); padding-bottom: 12px }
+.version-columns { display: flex; min-height: 0; flex: 1 }
+.version-list { width: 300px; display: flex; flex-direction: column; background: #f8f9fc; border-right: 1px solid var(--line); flex: none }
+.version-list form { padding: 15px }
+.version-list input { border-radius: 6px; border: 1px solid #dce2ef; background: white; padding: 5px 9px; min-width: 0; flex: 1; font-size: 13px }
+.version-list input:focus { border-color: #98aafa }
+.version-list .panel-body button { width: 100%; padding: 10px; text-align: left; justify-content: flex-start; margin-bottom: 3px; overflow-wrap: anywhere }
+.version-list small { display: block; margin-top: 3px }
+.version-footer { padding: 13px 19px; font-size: 13px; color: #727d93; border-top: 1px solid var(--line) }
+.version-footer span { margin-right: auto }
+.version-footer button { flex: none }
+.preview { flex: 1; min-width: 0; overflow: auto; padding: 12px 5% 45px; overflow-wrap: anywhere }
+.preview img { max-width: 100% }
+.preview .tiptap { padding: 0; min-height: 0 }
+@media (max-width: 919px) {
+  .review { position: absolute; right: 0; top: 0; bottom: 0; z-index: 8; box-shadow: -6px 0 22px #24355b0d }
+}
+@media (max-width: 700px) {
+  .version-columns { flex-direction: column }
+  .version-list { width: 100%; height: 37%; border-bottom: 1px solid var(--line) }
+  .version-list form { padding: 8px }
+  .version-list .panel-body { padding: 0 8px }
+  .version-list .panel-body button { padding: 5px 10px }
+  .version-footer { padding: 10px; font-size: 12px }
+  .actions .outline-toggle { display: none }
+}
+button.primary:disabled { background: #9daada; opacity: 1 }
+.preview .tiptap :is(th, td) { height: 38px }
+.recovery { padding: 6px 12px; font-size: 13px; background: #fffae8; color: #80632b; justify-content: center }
+.recovery button { color: var(--blue); flex: none }
+.unread { position: relative }
+.unread::after { content: ''; position: absolute; width: 7px; height: 7px; background: #ed6055; border: 1px solid white; border-radius: 50%; top: 2px; right: 1px }
+.comment-toggle.unread::after { left: 0; right: auto }
