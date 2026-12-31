@@ -13,7 +13,7 @@ export async function openStore(env = process.env) {
   } else {
     const { DatabaseSync } = await import('node:sqlite')
     const directory = resolve(env.DATA_DIR || '.data')
-    mkdirSync(directory, { recursive: true })
+    mkdirSync(directory, { recursive: true, mode: 0o700 })
     const db = new DatabaseSync(resolve(directory, 'documents.sqlite'))
     db.exec('PRAGMA journal_mode = WAL')
     run = async (sql, args = []) => db.prepare(sql.replace(/\$\d+/g, '?')).all(...args)

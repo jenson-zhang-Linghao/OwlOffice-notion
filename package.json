@@ -1,10 +1,51 @@
 {
   "name": "@owloffice/notion",
   "version": "0.1.0",
-  "private": true,
+  "description": "OwlOffice 协同文档 · Local collaborative block editor with Yjs, comments, tables, math and version history.",
+  "license": "UNLICENSED",
+  "homepage": "https://jenson-zhang-linghao.github.io/OwlOffice-notion/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jenson-zhang-Linghao/OwlOffice-notion.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jenson-zhang-Linghao/OwlOffice-notion/issues"
+  },
+  "keywords": [
+    "owloffice",
+    "collaborative-editor",
+    "block-editor",
+    "tiptap",
+    "prosemirror",
+    "yjs",
+    "cli"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.13"
+  },
+  "bin": {
+    "owloffice-notion": "bin/owloffice-notion.mjs"
+  },
+  "files": [
+    "bin/owloffice-notion.mjs",
+    "dist/index.html",
+    "dist/owl.svg",
+    "dist/lake.svg",
+    "dist/assets/",
+    "dist/THIRD-PARTY-LICENSES.md",
+    "server/access.mjs",
+    "server/images.mjs",
+    "server/index.mjs",
+    "server/notices.mjs",
+    "server/restore.mjs",
+    "server/seed.mjs",
+    "server/store.mjs",
+    "server/versions.mjs"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "dev": "node server/index.mjs --dev",
@@ -14,11 +55,21 @@
     "migrate:cloud": "node scripts/migrate.mjs",
     "test:migration": "node --test tests/migration.e2e.mjs",
     "build:demo": "tsc --noEmit && node scripts/build-demo.mjs",
-    "test:demo": "npm run build:demo && node --test tests/demo.e2e.mjs"
+    "test:demo": "npm run build:demo && node --test tests/demo.e2e.mjs",
+    "prepack": "npm run build",
+    "test:package": "node --test tests/package.e2e.mjs"
   },
   "dependencies": {
-    "@hocuspocus/provider": "^3.4.4",
     "@hocuspocus/server": "^3.4.4",
+    "image-size": "^2.4.0",
+    "pg": "^8.23.1",
+    "sirv": "^3.0.2",
+    "ws": "^8.23.4",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "^3.4.4",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-collaboration": "^3.35.3",
     "@tiptap/extension-collaboration-caret": "^3.35.3",
@@ -30,23 +81,15 @@
     "@tiptap/pm": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/y-tiptap": "^3.3.3",
-    "image-size": "^2.4.0",
-    "katex": "^0.16.47",
-    "lucide-react": "^1.96.0",
-    "pg": "^8.23.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "sirv": "^3.0.2",
-    "ws": "^8.23.4",
-    "y-indexeddb": "^9.0.12",
-    "y-protocols": "^1.0.7",
-    "yjs": "^13.6.33"
-  },
-  "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "katex": "^0.16.47",
+    "lucide-react": "^1.96.0",
     "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "y-indexeddb": "^9.0.12"
   }
 }

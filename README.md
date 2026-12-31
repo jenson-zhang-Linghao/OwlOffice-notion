@@ -1,10 +1,10 @@
 # OwlOffice 协同文档
 
-**[在线体验 Demo](https://jenson-zhang-linghao.github.io/OwlOffice-notion/)** · [快速开始](#快速开始) · [独立版使用指南](docs/guide.md) · [Cloud 接入与迁移](docs/cloud.md) · [编辑器设计](PLAN.md)
+**[npm 安装](https://www.npmjs.com/package/@owloffice/notion)** · **[在线体验 Demo](https://jenson-zhang-linghao.github.io/OwlOffice-notion/)** · [快速开始](#快速开始) · [独立版使用指南](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/docs/guide.md) · [Cloud 接入与迁移](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/docs/cloud.md) · [编辑器设计](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/PLAN.md)
 
 OwlOffice 协同文档是一款基于 **Tiptap、ProseMirror 和 Yjs** 的多人块编辑器。你可以在同一篇文档里编写周报、整理会议纪要、插入表格和公式，也可以选中文字发起讨论。移动段落时，评论跟随原文，其他人仍能继续修改这段文字。
 
-![两位协作者编辑产品设计周报，左侧是文档列表，正文显示远端光标，右侧是选中文字的评论和回复](docs/screenshots/editor.png)
+![两位协作者编辑产品设计周报，左侧是文档列表，正文显示远端光标，右侧是选中文字的评论和回复](https://raw.githubusercontent.com/jenson-zhang-Linghao/OwlOffice-notion/main/docs/screenshots/editor.png)
 
 ## 在线体验
 
@@ -16,7 +16,27 @@ Demo 使用 Yjs 和 BroadcastChannel 在同一浏览器的标签页之间同步�
 
 ## 快速开始
 
-准备 **Node.js 22.13 或更高版本**和 npm。独立版默认使用 SQLite，账号、文件和协同服务都在本机运行。
+### 使用 npm 直接运行
+
+安装 Node.js 22.13 或更高版本，然后在终端运行以下命令。
+
+```sh
+npx @owloffice/notion
+```
+
+打开 [http://127.0.0.1:5182/](http://127.0.0.1:5182/) 注册账号。npm 包已包含编辑器和 Yjs 协同服务。按 Ctrl+C 停止，重新运行可继续编辑。
+
+默认数据目录为 `~/.owloffice/notion`。可用 `--port` 指定端口，`--data-dir` 指定 SQLite 目录。使用 PostgreSQL 时，请给命令行版单独设置 `OWLOFFICE_DATABASE_URL`。它不会自动连接当前项目的 `DATABASE_URL`。
+
+```sh
+npx @owloffice/notion --port 5200 --data-dir ./my-documents
+```
+
+也可运行 `npm install -g @owloffice/notion`，安装后用 `owloffice-notion` 启动。运行 `owloffice-notion --help` 查看参数。
+
+### 从源码运行
+
+源码版默认把 SQLite 数据保存在项目内的 `.data/`。如需使用现有数据，请先停止原服务并备份，再指定同一数据目录。
 
 ```sh
 git clone https://github.com/jenson-zhang-Linghao/OwlOffice-notion.git notion
@@ -45,10 +65,11 @@ npm run dev
 | 分享和权限 | 独立版支持所有者、可编辑、可评论和仅查看四种角色，也可以创建限时邀请链接。 |
 | 断线与重连 | 已打开的文档可继续编辑，重连后合并 Yjs 更新。`Ctrl / ⌘ + Z` 撤销自己的操作。 |
 
-## 运行与测试
+## 源码运行与测试
 
 | 命令 | 用途 |
 | --- | --- |
+| `npm run test:package` | 在临时目录安装打包产物并验证命令行服务 |
 | `npm run build:demo` | 将静态 Demo 构建到 `dist-demo/`，可部署到子目录 |
 | `npm run test:demo` | 构建 Demo，验证免登录编辑、双窗同步、版本恢复和刷新持久化 |
 | `npm run dev` | 启动带 Vite 中间件的本地服务 |
@@ -66,7 +87,7 @@ npm run dev
 
 在配套的 OwlOffice Cloud 工作台中，选择「新建 → 协同文档」创建 `.owd` 文件。编辑器复用 Cloud 的账号、个人与团队目录、权限和消息。Cloud 工程单独维护，独立运行本仓库无需安装它。
 
-已有独立版数据时，先阅读 [Cloud 接入与迁移指南](docs/cloud.md)，再运行 `npm run migrate:cloud` 做只读预检。迁移工具会核对 Yjs 原始状态、历史快照、评论和图片引用。迁移后两套服务各自保存修改。
+已有独立版数据时，先阅读 [Cloud 接入与迁移指南](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/docs/cloud.md)，再运行 `npm run migrate:cloud` 做只读预检。迁移工具会核对 Yjs 原始状态、历史快照、评论和图片引用。迁移后两套服务各自保存修改。
 
 **备份提示**　下载的 `.owd` 只包含 Yjs 文档状态。图片和历史版本另存于数据库。完整备份需要同时保留 Cloud 数据库和文件目录。
 
@@ -76,8 +97,8 @@ npm run dev
 
 | 入口 | 职责 |
 | --- | --- |
-| [src/binding.ts](src/binding.ts) · [src/tree.ts](src/tree.ts) | 在 ProseMirror 和 Yjs 间同步块内容，计算嵌套、排序与冲突后的显示顺序 |
-| [src/editor.ts](src/editor.ts) · [src/recovery.ts](src/recovery.ts) | 协同连接、在线光标、IndexedDB 缓存和恢复副本 |
-| [server/index.mjs](server/index.mjs) · [server/store.mjs](server/store.mjs) | 独立版服务、协同房间、SQLite 与 PostgreSQL 持久化 |
-| [src/cloud.tsx](src/cloud.tsx) · [server/cloud.mjs](server/cloud.mjs) | Cloud 编辑页和服务端适配 |
-| [scripts/migrate.mjs](scripts/migrate.mjs) | 迁移预检、写入、回读校验与重复执行保护 |
+| [src/binding.ts](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/src/binding.ts) · [src/tree.ts](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/src/tree.ts) | 在 ProseMirror 和 Yjs 间同步块内容，计算嵌套、排序与冲突后的显示顺序 |
+| [src/editor.ts](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/src/editor.ts) · [src/recovery.ts](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/src/recovery.ts) | 协同连接、在线光标、IndexedDB 缓存和恢复副本 |
+| [server/index.mjs](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/server/index.mjs) · [server/store.mjs](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/server/store.mjs) | 独立版服务、协同房间、SQLite 与 PostgreSQL 持久化 |
+| [src/cloud.tsx](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/src/cloud.tsx) · [server/cloud.mjs](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/server/cloud.mjs) | Cloud 编辑页和服务端适配 |
+| [scripts/migrate.mjs](https://github.com/jenson-zhang-Linghao/OwlOffice-notion/blob/main/scripts/migrate.mjs) | 迁移预检、写入、回读校验与重复执行保护 |

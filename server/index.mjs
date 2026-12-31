@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { WebSocketServer } from 'ws'
 import { Hocuspocus, IncomingMessage, MessageType } from '@hocuspocus/server'
@@ -83,7 +84,7 @@ const dev = process.argv.includes('--dev')
 const vite = dev && await (await import('vite')).createServer({
   server: { middlewareMode: true, hmr: false, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**', '**/*.sqlite*', '**/legacy-import.txt'] } },
 })
-const serve = vite ? vite.middlewares : sirv('dist', { single: true, etag: true })
+const serve = vite ? vite.middlewares : sirv(fileURLToPath(new URL('../dist/', import.meta.url)), { single: true, etag: true })
 const host = '127.0.0.1'
 function allowed(req) {
   const origin = req.headers.origin
@@ -146,6 +147,11 @@ const sockets = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 102
 server.on('upgrade', (req, socket, head) => {
   if (!allowed(req) || req.url !== '/collab') return socket.destroy()
   sockets.handleUpgrade(req, socket, head, ws => collab.handleConnection(ws, req))
+})
+server.on('error', error => {
+  if (error.code !== 'EADDRINUSE') throw error
+  console.error('端口已被占用，请通过 PORT 环境变量指定其他端口。')
+  process.exit(1)
 })
 server.listen(Number(process.env.PORT || 5182), host, () => {
   console.log('OwlOffice http://' + host + ':' + server.address().port)
