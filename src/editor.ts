@@ -41,7 +41,7 @@ export function mountEditor(options: Options) {
   const doc = new Y.Doc()
   const meta = doc.getMap('meta')
   const write = canWrite(options.role)
-  const key = demo ? 'owl-demo-v1:' + id : [cloudFile ? 'owl-cloud-v1' : 'owl-v2', user.id, id, options.grant].join(':')
+  const key = demo ? demo.cacheName(id) : [cloudFile ? 'owl-cloud-v1' : 'owl-v2', user.id, id, options.grant].join(':')
   const cache = write ? new IndexeddbPersistence(key, doc) : null
   const recovery = cache && protectPendingWrites(doc, cache)
   let release: (() => void) | undefined

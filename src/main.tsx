@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Editor } from '@tiptap/core'
 import {
-  ArrowLeft, ArrowUpRight, PanelLeft, Search, Star, ChevronRight, Plus, FileText, Ellipsis, CloudCheck, Bell,
+  ArrowLeft, ArrowUpRight, PanelLeft, Search, Star, Plus, FileText, Ellipsis, CloudCheck, Bell,
   CloudOff, RefreshCw, CircleHelp, X, Pencil, History, MessageSquare, CalendarDays, Lightbulb, NotebookPen,
   Rocket, ListTree, Download, Image, Maximize2, UsersRound, Palette,
 } from 'lucide-react'
@@ -23,6 +23,8 @@ import './accounts.css'
 const icons = { weekly: Rocket, guide: Palette, meeting: CalendarDays, notes: NotebookPen, ideas: Lightbulb, blank: FileText }
 const saved = <T,>(key: string, fallback: T): T => JSON.parse(localStorage.getItem(key) || 'null') ?? fallback
 const currentId = () => location.hash.slice(1)
+const pageWidths = { standard: '标准', wide: '较宽', full: '全宽' } as const
+type PageWidth = keyof typeof pageWidths
 export type Panel = 'import' | 'inbox' | 'search' | 'star' | 'profile' | 'share' | 'help' | 'more' | 'peers' | null
 
 function DocIcon({ kind }: { kind: string }) {
@@ -230,8 +232,9 @@ function Modal({ title, children, close }: { title: string; children: React.Reac
   </div>
 }
 
-export function Workspace({ doc, user, renameCloud, serial, target, starred, star, toggleSidebar, panel, open, patch }: {
+export function Workspace({ doc, user, renameCloud, serial, target, starred, star, toggleSidebar, panel, open, patch, embedded }: {
   renameCloud?: (name: string) => Promise<void>
+  embedded?: { onReady: (editor: Editor) => void }
   serial: number; target?: Notice; doc: DocumentInfo; user: User; starred: boolean; star: () => void; toggleSidebar: () => void
   panel: Panel; open: (panel: Panel) => void; patch: (data: Partial<DocumentInfo>) => void
 }) {
@@ -252,7 +255,12 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
   const [pane, show] = useState<Pane>(null)
   const [menu, setMenu] = useState<Menu>()
   const [wide, expand] = useState(() => saved('wide', false))
-  const [cover, showCover] = useState(() => saved('cover-' + doc.id, doc.kind === 'weekly'))
+  const widthKey = 'owl-embed-page-width:' + doc.id
+  const [pageWidth, setPageWidth] = useState<PageWidth>(() => {
+    const stored = embedded ? localStorage.getItem(widthKey) : null
+    return stored === 'wide' || stored === 'full' ? stored : 'standard'
+  })
+  const [cover, showCover] = useState(() => !embedded && saved('cover-' + doc.id, doc.kind === 'weekly'))
   const root = useRef<HTMLDivElement>(null)
   const titleEdited = useRef(false)
   const startingTitle = useRef(doc.title)
@@ -274,6 +282,7 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
       onStatus: setStatus, onPeers: setPeers, onMetadata: patch,
       onReady: e => {
         setEditor(e)
+        embedded?.onReady(e)
         update(e)
         e.on('update', ({ editor }) => {
           setMenu(undefined)
@@ -318,36 +327,46 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
     setTimeout(() => URL.revokeObjectURL(link.href), 5000)
     close()
   }
-  return <main>
-    <header>
-      {cloudFile ? <button title="返回云工作台" onClick={toggleSidebar}><ArrowLeft/></button> :
-        <button title="切换侧栏" onClick={toggleSidebar}><PanelLeft /></button>}
-      <span className="crumb">{demo ? '本地体验' : cloudFile ? '云文档' : '我的文档'}</span><ChevronRight className="crumb" size={14} />
-      <b>{doc.title}</b>
-      <span className={'status' + (offline ? ' offline' : '')} role="status"><Status size={16} />{status}</span>
-      <div className="actions end">
-        <button className="peers" onClick={() => open('peers')} title="在线协作者">
-          {peers.slice(0, 3).map(p => <Avatar key={p.clientId} user={p} />)}<Avatar user={user} />
-          {peers.length > 3 && <small>+{peers.length - 3}</small>}
-        </button>
-        {cloudFile && <button title="消息通知" onClick={() => open('inbox')}><Bell/></button>}
-        {demo ? <button className="primary" title="在另一个标签页同步编辑" onClick={() => demo?.openPeer(doc.id)}><UsersRound size={16}/>双窗协作</button> :
-          <button className="primary" onClick={() => open('share')}><UsersRound size={16} />分享</button>}
-        <button className="outline-toggle" disabled={!editor} title="文档目录" aria-pressed={pane === 'outline'} onClick={() => show(pane === 'outline' ? null : 'outline')}><ListTree/></button>
-        <button className={'comment-toggle' + (unread ? ' unread' : '')} disabled={!editor} title={unread ? '有新的 @ 提及' : '评论'} aria-label="评论" aria-pressed={pane === 'comments'} onClick={() => show(pane === 'comments' ? null : 'comments')}>
-          <MessageSquare/>{!!comments && <small>{comments}</small>}
-        </button>
-        <button title={starred ? '取消收藏' : '收藏'} onClick={star}><Star className={starred ? 'gold' : ''} /></button>
-        <button title="更多操作" onClick={() => open('more')}><Ellipsis size={21} /></button>
+  return <main data-embedded={embedded ? '' : undefined}>
+    <header className="editor-toolbar">
+      <div className="editor-toolbar-row">
+        {!embedded && <div className="editor-nav">
+          {cloudFile ? <button title="返回云工作台" onClick={toggleSidebar}><ArrowLeft/></button> :
+            <button title="切换侧栏" onClick={toggleSidebar}><PanelLeft /></button>}
+          <b className="editor-document-title" title={doc.title}>{doc.title}</b>
+        </div>}
+        <div className="editor-formatting">
+          {editable && editor && <Toolbar editor={editor} open={box => setMenu({ x: box.left, y: box.bottom + 5 })}/>}
+          {!editable && <span className="editor-role" title="协作者的修改会实时更新">{roles[doc.role]}</span>}
+        </div>
+        <div className="actions editor-actions">
+          <span className={'status' + (offline ? ' offline' : '')} role="status" aria-label={status} title={status}>
+            <Status size={16} /><span>{embedded && status === '已存本机' ? '同浏览器合编' : status}</span>
+          </span>
+          <button className="peers" onClick={() => open('peers')} title="在线协作者">
+            {peers.slice(0, 3).map(p => <Avatar key={p.clientId} user={p} />)}<Avatar user={user} />
+            {peers.length > 3 && <small>+{peers.length - 3}</small>}
+          </button>
+          {cloudFile && <button className="editor-inbox" title="消息通知" onClick={() => open('inbox')}><Bell/></button>}
+          {demo ? <button className="primary editor-share" title="在另一个标签页同步编辑"
+            aria-label={embedded ? '在新页签合编' : '双窗协作'} onClick={() => demo?.openPeer(doc.id)}>
+            <UsersRound size={16}/><span>{embedded ? '在新页签合编' : '双窗协作'}</span></button> :
+            <button className="primary editor-share" aria-label="分享" title="分享文档" onClick={() => open('share')}>
+              <UsersRound size={16}/><span>分享</span></button>}
+          <button className="outline-toggle" disabled={!editor} title="文档目录" aria-pressed={pane === 'outline'} onClick={() => show(pane === 'outline' ? null : 'outline')}><ListTree/></button>
+          <button className={'comment-toggle' + (unread ? ' unread' : '')} disabled={!editor} title={unread ? '有新的 @ 提及' : '评论'} aria-label="评论" aria-pressed={pane === 'comments'} onClick={() => show(pane === 'comments' ? null : 'comments')}>
+            <MessageSquare/>{!!comments && <small>{comments}</small>}
+          </button>
+          <button title="更多操作" onClick={() => open('more')}><Ellipsis size={21} /></button>
+        </div>
       </div>
     </header>
-    {editable ? <div className="bar">{editor && <Toolbar editor={editor} open={box => setMenu({ x: box.left, y: box.bottom + 5 })}/>}</div> : <div className="role-banner">{roles[doc.role]} · 正文只读，协作者的修改会实时更新</div>}
     {editable && editor && <MediaTools editor={editor} />}
     {renameError && <div className="account-error" role="alert">{renameError}</div>}
     {notice && <div className="recovery row">{notice}<button onClick={() => { show('history'); notify('') }}>查看副本</button><button title="忽略提示" onClick={() => notify('')}><X size={16}/></button></div>}
     <div className="stage">
     <div className="scroll" onScroll={() => setMenu(undefined)}>
-      <article className={wide ? 'wide' : ''}>
+      <article className={!embedded && wide ? 'wide' : ''} data-page-width={embedded ? pageWidth : undefined}>
         {cover && <div className="cover" role="img" aria-label="晨光下的群山与帆船" />}
         <input className="title" readOnly={!editable} aria-label="文档标题" defaultValue={doc.title} disabled={!editor} maxLength={cloudFile ? 143 : 100}
           ref={title} onFocus={() => { startingTitle.current = doc.title }} placeholder="未命名文档" onInput={() => { titleEdited.current = true }} onBlur={e => {
@@ -386,10 +405,23 @@ export function Workspace({ doc, user, renameCloud, serial, target, starred, sta
     {menu && editor && <BlockMenu editor={editor} menu={menu} close={() => setMenu(undefined)} />}
     {panel === 'more' && <div className="screen transparent" onMouseDown={ev => { if (ev.target === ev.currentTarget) close() }}>
       <div className="popup more">
+        <button className="narrow-action" onClick={() => open('peers')}><UsersRound/>在线协作者</button>
+        {cloudFile && <button className="narrow-action" onClick={() => open('inbox')}><Bell/>消息通知</button>}
+        {!embedded && <button onClick={() => { star(); close() }}><Star className={starred ? 'gold' : ''}/>{starred ? '取消收藏' : '收藏'}</button>}
         <button disabled={!editor} onClick={() => { close(); show('outline') }}><ListTree />文档目录</button>
         {editable && <button disabled={!editor} onClick={() => { close(); show('history') }}><History />历史版本</button>}
-        <button onClick={() => { expand(!wide); localStorage.setItem('wide', String(!wide)); close() }}><Maximize2 />{wide ? '标准宽度' : '加宽正文'}</button>
-        <button onClick={() => { showCover(!cover); localStorage.setItem('cover-' + doc.id, String(!cover)); close() }}><Image />{cover ? '隐藏封面' : '显示封面'}</button>
+        {embedded ? <fieldset className="page-width-setting">
+          <legend>页宽设置</legend>
+          <div className="page-width-options">
+            {(Object.keys(pageWidths) as PageWidth[]).map(value => <button key={value} type="button"
+              aria-pressed={pageWidth === value} onClick={() => {
+                setPageWidth(value)
+                localStorage.setItem(widthKey, value)
+                close()
+              }}>{pageWidths[value]}</button>)}
+          </div>
+        </fieldset> : <button onClick={() => { expand(!wide); localStorage.setItem('wide', String(!wide)); close() }}><Maximize2 />{wide ? '标准宽度' : '加宽正文'}</button>}
+        {!embedded && <button onClick={() => { showCover(!cover); localStorage.setItem('cover-' + doc.id, String(!cover)); close() }}><Image />{cover ? '隐藏封面' : '显示封面'}</button>}
         <button disabled={!editor} onClick={exportText}><Download />导出纯文本</button>
       </div>
     </div>}

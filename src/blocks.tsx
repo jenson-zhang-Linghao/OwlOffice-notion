@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { request } from './media'
 import type { Editor } from '@tiptap/core'
 import {
   Bold, Italic, Strikethrough, Underline, CodeXml, Highlighter, Link2, List, ListOrdered,
   ListTodo, TextQuote, Heading1, Heading2, Heading3, Pilcrow, SquareCode, Minus, Undo2,
-  Redo2, ChevronDown, Check, Image, Table2, Sigma, Radical, type LucideIcon,
+  Redo2, ChevronDown, Check, Image, Table2, Sigma, Radical, SlidersHorizontal, type LucideIcon,
 } from 'lucide-react'
 
 type Command = {
   title: string; icon: LucideIcon; type: string; level?: 1 | 2 | 3
   run: (editor: Editor) => boolean | void
+  enabled?: (editor: Editor) => boolean
 }
 const media: Command[] = [
   { title: '插入图片', icon: Image, type: 'image', run: e => request(e, { type: 'image' }) },
@@ -53,21 +54,60 @@ const marks: Command[] = [
 ]
 const active = (e: Editor, c: Command) => e.isActive(c.type, c.level ? { level: c.level } : {})
 
+const history: Command[] = [
+  { title: '撤销', icon: Undo2, type: 'undo', enabled: e => e.can().undo(), run: e => e.chain().focus().undo().run() },
+  { title: '重做', icon: Redo2, type: 'redo', enabled: e => e.can().redo(), run: e => e.chain().focus().redo().run() },
+]
+const transient = new Set(['undo', 'redo', 'image', 'table', 'blockMath', 'inlineMath', 'horizontalRule'])
+
 export function Toolbar({ editor: e, open }: { editor: Editor; open: (anchor: DOMRect) => void }) {
+  const overflowId = useId()
+  const overflow = useRef<HTMLDivElement>(null)
   const current = blocks.slice(1).find(c => active(e, c)) || blocks[0]
-  const buttons = (commands: Command[]) => commands.map(c =>
-    <button key={c.type} title={c.title} aria-label={c.title} aria-pressed={active(e, c)} onClick={() => c.run(e)}>
-      <c.icon />
-    </button>)
-  return <div className="tools" role="toolbar" aria-label="正文格式" onMouseDown={ev => ev.preventDefault()}>
-    <button title="撤销" disabled={!e.can().undo()} onClick={() => e.chain().focus().undo().run()}><Undo2 /></button>
-    <button title="重做" disabled={!e.can().redo()} onClick={() => e.chain().focus().redo().run()}><Redo2 /></button>
-    <i />
-    <button className="format" title="块类型" onClick={ev => open(ev.currentTarget.getBoundingClientRect())}>
-      {current.title.replace(/^插入/, '')}<ChevronDown size={14} />
+  const button = (c: Command, className?: string, fromMenu = false) =>
+    <button key={c.type} type="button" className={className} title={c.title} aria-label={c.title}
+      disabled={c.enabled && !c.enabled(e)} aria-pressed={transient.has(c.type) ? undefined : active(e, c)}
+      onClick={() => {
+        if (fromMenu) overflow.current?.hidePopover()
+        c.run(e)
+      }}>
+      <c.icon />{fromMenu && c.title}
     </button>
-    <i />{buttons(marks.slice(0, 5))}<i />{buttons(blocks.slice(4, 8))}<i />
-    {buttons(marks.slice(5))}{buttons(blocks.slice(8, 10))}<i />{buttons(media)}
+  return <div className="tools" role="toolbar" aria-label="正文格式" onMouseDown={ev => ev.preventDefault()}>
+    <div className="tool-group" role="group" aria-label="撤销与重做">
+      {button(history[0])}{button(history[1], 'hide-narrow')}
+    </div>
+    <div className="tool-group" role="group" aria-label="文字格式">
+      <button className="format" title="块类型" onClick={ev => open(ev.currentTarget.getBoundingClientRect())}>
+        {current.title.replace(/^插入/, '')}<ChevronDown size={14} />
+      </button>
+      {button(marks[0], 'hide-small')}{marks.slice(1, 3).map(c => button(c, 'hide-narrow'))}
+    </div>
+    <div className="tool-group hide-compact" role="group" aria-label="列表">
+      {blocks.slice(4, 7).map(c => button(c))}
+    </div>
+    <div className="tool-group hide-compact" role="group" aria-label="插入">
+      {media.map(c => button(c))}
+    </div>
+    <button type="button" className="editor-overflow" title="更多编辑工具" aria-label="更多编辑工具"
+      popoverTarget={overflowId} onClick={event => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (overflow.current) {
+          overflow.current.style.top = rect.bottom + 5 + 'px'
+          overflow.current.style.left = Math.max(8, Math.min(rect.left, innerWidth - 218)) + 'px'
+        }
+      }}><SlidersHorizontal /></button>
+    <div id={overflowId} className="popup tool-overflow" popover="auto" ref={overflow} role="group" aria-label="更多编辑工具">
+      {button(history[1], 'only-narrow', true)}
+      {button(marks[0], 'only-small', true)}
+      {marks.slice(1, 3).map(c => button(c, 'only-narrow', true))}
+      {marks.slice(3, 6).map(c => button(c, undefined, true))}
+      {blocks.slice(4, 7).map(c => button(c, 'only-compact', true))}
+      {button(marks[6], undefined, true)}
+      {blocks.slice(7, 10).map(c => button(c, undefined, true))}
+      {media.map(c => button(c, 'only-compact', true))}
+      {button(blocks[blocks.length - 1], undefined, true)}
+    </div>
   </div>
 }
 

@@ -15,6 +15,8 @@ type FileRow = DocumentInfo & { seed: Uint8Array; created: string }
 type Version = { id: string; doc: string; state: Uint8Array; name: string; created: string; kind: string }
 type Room = { id: string; doc: Y.Doc; revision: number; element: HTMLElement }
 type ImageRow = { id: string; blob: Blob }
+type EmbeddedOptions = { scope: string; user: Account; openPeer: (id: string) => void; change: () => void }
+const defaultStore = 'owl-notion-demo-v1'
 type Packet =
   | { type: 'files' }
   | { type: 'image'; image: ImageRow }
@@ -60,28 +62,32 @@ function blank() {
 // Files store immutable seed updates. All tabs therefore start with the same
 // Yjs identities, even across a redeploy. Edits live in y-indexeddb per file.
 export class Demo {
-  readonly user = people[Number(new URLSearchParams(location.search).get('peer') === '1')]
-  private channel = new BroadcastChannel('owl-notion-demo-v1')
+  readonly user: Account
+  private channel: BroadcastChannel
+  private blobs = new Map<string, Blob>()
   private files = new Map<string, FileRow>()
   private images = new Map<string, string>()
   private room?: Room
 
-  private constructor(private db: IDBDatabase) {
+  private constructor(private db: IDBDatabase, private embedded?: EmbeddedOptions) {
+    this.user = embedded?.user ?? people[Number(new URLSearchParams(location.search).get('peer') === '1')]
+    this.channel = new BroadcastChannel(db.name)
     this.channel.onmessage = ({ data }: MessageEvent<Packet>) => {
       if (data.type === 'image') this.cacheImage(data.image)
       if (data.type === 'files') window.dispatchEvent(new Event('demo-files'))
     }
   }
 
-  static async open() {
+  static async open(embedded?: EmbeddedOptions) {
+    const name = embedded ? 'owl-notion-embed-v1:' + embedded.scope : defaultStore
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('owl-notion-demo-v1', 1)
+      const req = indexedDB.open(name, 1)
       req.onupgradeneeded = () => {
         for (const s of ['files', 'images', 'versions']) {
           const store = req.result.createObjectStore(s, { keyPath: 'id' })
           if (s === 'versions') store.createIndex('doc', 'doc')
         }
-        for (const { kind, title, seed } of __OWL_SAMPLES__) {
+        for (const { kind, title, seed } of embedded ? [] : __OWL_SAMPLES__) {
           req.transaction!.objectStore('files').add(
             file(
               kind,
@@ -94,13 +100,42 @@ export class Demo {
       req.onerror = () => reject(req.error)
       req.onsuccess = () => resolve(req.result)
     })
-    const demo = new Demo(db)
+    const demo = new Demo(db, embedded)
     const images = await transaction(db, 'images', 'readonly', (s) => s.getAll())
     for (const image of images) demo.cacheImage(image)
     return demo
   }
 
+  cacheName(id: string) {
+    return this.embedded ? this.db.name + ':doc:' + id : 'owl-demo-v1:' + id
+  }
+
+  async getFile(id: string) {
+    const row = await transaction<FileRow | undefined>(this.db, 'files', 'readonly', s => s.get(id))
+    if (!row) throw Error('本机合编文档已失效，请从灵昊文档重新打开。')
+    this.files.set(id, row)
+    return row
+  }
+
+  async createFile(loaded?: { title: string; seed: Uint8Array; images: ImageRow[] }) {
+    const row = loaded ? file('blank', loaded.title, loaded.seed) : blank()
+    if (loaded) for (const image of loaded.images) {
+      await transaction(this.db, 'images', 'readwrite', s => s.put(image))
+      this.cacheImage(image)
+      this.channel.postMessage({ type: 'image', image })
+    }
+    await transaction(this.db, 'files', 'readwrite', s => s.add(row))
+    this.files.set(row.id, row)
+    return row
+  }
+
+  snapshot() {
+    if (!this.room) throw Error('文档尚未打开。')
+    return { state: Y.encodeStateAsUpdate(this.room.doc), image: (id: string) => this.blobs.get(id) }
+  }
+
   openPeer(id: string) {
+    if (this.embedded) return this.embedded.openPeer(id)
     const url = new URL(location.href)
     url.search = this.user === people[0] ? '?peer=1' : ''
     url.hash = id
@@ -109,6 +144,7 @@ export class Demo {
 
   private cacheImage({ id, blob }: ImageRow) {
     if (!this.images.has(id)) this.images.set(id, URL.createObjectURL(blob))
+    if (this.embedded) this.blobs.set(id, blob)
   }
   imageURL(url: string) {
     return this.images.get(url.slice('/api/images/'.length)) || ''
@@ -148,7 +184,7 @@ export class Demo {
         }),
       )
     }
-    if (url.endsWith('/share')) return Response.json({ members: people })
+    if (url.endsWith('/share')) return Response.json({ members: this.embedded ? [this.user] : people })
     if (url === '/api/images' && init.body instanceof Blob) {
       try {
         return await this.upload(init.body)
@@ -231,8 +267,10 @@ export class Demo {
       if (this.room === room) onStatus('本机保存失败')
     }
     cache.db!.addEventListener('error', fail)
+    let seeded = false
     const changed = (bytes: Uint8Array, origin: unknown) => {
       if (origin !== channel) send('update', bytes)
+      if (seeded) this.embedded?.change()
       const revision = ++room.revision
       if (storageFailed) return
       onStatus('保存中…')
@@ -282,6 +320,7 @@ export class Demo {
     onStatus('已存本机')
     doc.on('update', changed)
     if (!meta.has('title')) Y.applyUpdate(doc, this.files.get(id)!.seed)
+    seeded = true
     if (meta.get('title') !== this.files.get(id)?.title) refreshFile()
     channel.addEventListener('message', receive)
     window.addEventListener('pagehide', leave)
@@ -300,6 +339,7 @@ export class Demo {
         window.removeEventListener('pageshow', resume)
         cache.db!.removeEventListener('error', fail)
         doc.off('update', changed)
+        awareness.destroy()
       },
     }
   }

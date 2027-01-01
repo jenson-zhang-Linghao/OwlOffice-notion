@@ -61,12 +61,61 @@ header b { font-weight: 500; color: #333a4a }
 .peers .avatar { box-shadow: 0 0 0 2px white }
 .peers .avatar + .avatar { margin-left: -6px }
 .gold { color: #efac2e; fill: #ffc353 }
-.bar { min-height: 47px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); flex-shrink: 0 }
-.tools { width: max-content; gap: 3px; margin: 7px auto; padding: 0 8px; color: #414857 }
-.tools i { width: 1px; height: 17px; background: #e3e5ec; margin: 0 7px }
-.tools button { min-width: 32px; height: 32px }
-.tools .format { justify-content: space-between; width: 89px; padding: 0 7px; font-size: 13px }
+
+.editor-toolbar { display: block; padding: 0; min-height: 0; flex: none; container-type: inline-size }
+.editor-toolbar-row {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 52px; max-width: 1440px; margin-inline: auto; padding: 6px 18px;
+}
+.editor-nav { display: flex; align-items: center; gap: 6px; max-width: 155px; min-width: 31px }
+.editor-formatting { flex: 1; min-width: 0 }
+.editor-role { font-size: 13px; color: var(--muted) }
+.tools, .tool-group { display: flex; align-items: center; gap: 2px }
+.tools { color: #414857; gap: 6px }
+.tool-group { padding-right: 6px; border-right: 1px solid var(--line) }
+.tools button { min-width: 31px; height: 32px }
+.tools .format { justify-content: space-between; max-width: 92px; min-width: 64px; padding: 0 6px; font-size: 13px }
 .tools .format svg { color: #808795 }
+.editor-actions {
+  gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); flex-shrink: 0;
+}
+.editor-actions .status { margin: 0 5px 0 0; gap: 5px }
+.editor-actions .editor-share { white-space: nowrap }
+.editor-toolbar .editor-actions :is(.editor-share, .status) svg { display: block }
+.editor-actions .peers { gap: 0 }
+.popup.tool-overflow {
+  inset: auto; margin: 0; width: 210px; max-height: min(330px, 65dvh);
+  color: #414857;
+}
+.popup .only-compact, .popup .only-narrow, .popup .only-small, .popup .narrow-action { display: none }
+
+@container (max-width: 1100px) {
+  .editor-document-title, .editor-actions .status > span { display: none }
+  .editor-toolbar-row { padding-inline: 12px; gap: 8px }
+}
+@container (max-width: 950px) {
+  .editor-actions .editor-share { padding-inline: 8px }
+  .editor-actions .editor-share span { display: none }
+}
+@container (max-width: 840px) {
+  .tools .hide-compact { display: none }
+  .popup .only-compact { display: flex }
+}
+@container (max-width: 560px) {
+  .tools .hide-narrow, .editor-actions :is(.status, .peers, .editor-inbox, .outline-toggle) { display: none }
+  .popup .only-narrow { display: flex }
+  .editor-toolbar-row { min-height: 48px; padding-inline: 8px; gap: 5px }
+  .editor-actions { gap: 3px; padding-left: 5px }
+  .tools { gap: 3px }
+  .tool-group { padding-right: 3px }
+}
+@container (max-width: 350px) {
+  .tools .hide-small { display: none }
+  .popup .only-small { display: flex }
+}
+@media (max-width: 560px) {
+  .popup .narrow-action { display: flex }
+}
 .scroll { overflow-y: auto; flex: 1; scrollbar-gutter: stable }
 article { width: min(826px, 100% - 134px); margin: 34px auto 0 }
 article.wide { width: calc(100% - 134px) }
@@ -134,7 +183,6 @@ section .primary { margin-left: auto }
   aside { width: 210px }
   article, article.wide { width: calc(100% - 94px) }
   .tools { gap: 1px }
-  .tools i { margin: 0 4px }
 }
 @media (max-width: 860px) {
   aside { position: fixed; inset: 0 auto 0 0; z-index: 10; width: 242px }
@@ -183,4 +231,49 @@ section .primary { margin-left: auto }
   .block-handles { transform: translateX(-100%) }
   .block-handles .grip { width: 20px }
   .tiptap > [data-depth]:not([data-depth="0"]) { margin-inline-start: min(calc(var(--depth) * 22px), 45%) }
+}
+
+
+main[data-embedded] .scroll { min-width: 0; scrollbar-gutter: stable both-edges }
+main[data-embedded] article {
+  --document-width: 800px;
+  width: min(var(--document-width), calc(100% - clamp(38px, 8vw, 112px)));
+  margin-inline: auto;
+}
+main[data-embedded] article[data-page-width="wide"] { --document-width: 1120px }
+main[data-embedded] article[data-page-width="full"] { --document-width: 100% }
+
+.popup .page-width-setting {
+  margin: 3px 0 4px;
+  padding: 5px 7px 8px;
+  border: 0;
+}
+.page-width-setting legend {
+  padding: 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.page-width-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: #f1f3f8;
+  border-radius: 7px;
+}
+.popup .page-width-options button {
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.popup .page-width-options button[aria-pressed="true"] {
+  background: #fff;
+  color: #4052cc;
+  box-shadow: 0 1px 3px #28334d24;
+}
+@media (max-width: 620px) {
+  main[data-embedded] .scroll { scrollbar-gutter: auto }
 }

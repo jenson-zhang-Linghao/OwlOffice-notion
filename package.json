@@ -1,6 +1,6 @@
 {
   "name": "@owloffice/notion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OwlOffice 协同文档 · Local collaborative block editor with Yjs, comments, tables, math and version history.",
   "license": "UNLICENSED",
   "homepage": "https://jenson-zhang-linghao.github.io/OwlOffice-notion/",
